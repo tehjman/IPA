@@ -1,0 +1,30 @@
+name: Castle Duel iPhone
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compile offline game
+        run: |
+          set -eu
+          app=Payload/CastleDuel.app
+          mkdir -p "$app"
+          test -s ios/www/index.html
+          cp -R ios/www "$app/"
+          cp ios/Info.plist "$app/"
+          plutil -lint "$app/Info.plist"
+          xcrun --sdk iphoneos swiftc -parse-as-library -swift-version 5 -target arm64-apple-ios17.0 -sdk "$(xcrun --sdk iphoneos --show-sdk-path)" -O ios/Game.swift -o "$app/CastleDuel"
+          xcrun lipo -verify_arch arm64 "$app/CastleDuel"
+          zip -qr Castle-Duel-unsigned.ipa Payload
+          unzip -t Castle-Duel-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Castle-Duel-iPhone
+          path: Castle-Duel-unsigned.ipa
+          if-no-files-found: error
